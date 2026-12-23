@@ -10,12 +10,16 @@ export default function RendererPasoAPaso({
   setRespuestaInput,
   pistaVisible,
   setPistaVisible,
+  intentosFallidos = 0,
 }: any) {
   const pasos = ejercicio.pasos || [];
   const [pasoActual, setPasoActual] = useState(0);
   const [respuestas, setRespuestas] = useState<string[]>(() => new Array(pasos.length).fill(''));
   const [subRespuestas, setSubRespuestas] = useState<string[]>(() => new Array(pasos.length).fill(''));
   const [subPasosActivos, setSubPasosActivos] = useState<boolean[]>(() => new Array(pasos.length).fill(false));
+  const [intentosSeleccionPaso, setIntentosSeleccionPaso] = useState<number[]>(() =>
+    new Array(pasos.length).fill(0)
+  );
   const [pistaSeleccion, setPistaSeleccion] = useState<string | null>(null);
   const [opcionErronea, setOpcionErronea] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -29,6 +33,7 @@ export default function RendererPasoAPaso({
     setRespuestas(new Array(pasos.length).fill(''));
     setSubRespuestas(new Array(pasos.length).fill(''));
     setSubPasosActivos(new Array(pasos.length).fill(false));
+    setIntentosSeleccionPaso(new Array(pasos.length).fill(0));
     setPistaSeleccion(null);
     setOpcionErronea(null);
     setRespuestaInput('');
@@ -156,11 +161,24 @@ export default function RendererPasoAPaso({
         handleComprobar(true);
       }
     } else {
+      const nuevosIntentos = (intentosSeleccionPaso[pasoActual] || 0) + 1;
+      setIntentosSeleccionPaso((prev) => {
+        const next = [...prev];
+        next[pasoActual] = nuevosIntentos;
+        return next;
+      });
       setOpcionErronea(opcion);
-      setPistaSeleccion(
-        paso.pistaError ||
-          'Recuerda la jerarquía de operaciones: primero corchetes, luego potencias (exponentes), y después multiplicación o división.'
-      );
+
+      if (ejercicio.pistasDiferidas && nuevosIntentos < 2) {
+        setPistaSeleccion('Revisa el planteamiento.');
+      } else {
+        setPistaSeleccion(
+          paso.pistaError ||
+            (ejercicio.pistasDiferidas
+              ? ejercicio.pista
+              : 'Recuerda la jerarquía de operaciones: primero corchetes, luego potencias (exponentes), y después multiplicación o división.')
+        );
+      }
     }
   };
 
@@ -194,7 +212,7 @@ export default function RendererPasoAPaso({
           handleComprobar(true);
         }
       } else {
-        handleComprobar(false, paso.subPaso.tipoPropiedad || paso.tipoPropiedad);
+        handleComprobar(false, paso.subPaso.tipoPropiedad || paso.tipoPropiedad, paso.pistaError);
       }
       return;
     }
@@ -227,7 +245,7 @@ export default function RendererPasoAPaso({
         handleComprobar(true);
       }
     } else {
-      handleComprobar(false, paso.tipoPropiedad);
+      handleComprobar(false, paso.tipoPropiedad, paso.pistaError);
     }
   };
 
@@ -345,7 +363,11 @@ export default function RendererPasoAPaso({
 
       if (expresionesAMostrar.length === 0) {
         return (
-          <span className="flex items-center justify-center flex-wrap gap-x-2 gap-y-1">
+          <span
+            className={`flex items-center justify-center flex-wrap gap-x-2 gap-y-1 ${
+              ejercicio.esProblema ? 'text-sm sm:text-base font-medium text-slate-200 leading-relaxed' : ''
+            }`}
+          >
             <span>{formatMath(ejercicio.operacion)}</span>
           </span>
         );
@@ -355,7 +377,13 @@ export default function RendererPasoAPaso({
 
       return (
         <div className="flex flex-col items-center justify-center gap-1 w-full">
-          <div className="text-xs sm:text-sm font-medium text-slate-400 leading-snug">
+          <div
+            className={`leading-snug ${
+              ejercicio.esProblema
+                ? 'text-xs sm:text-sm font-medium text-slate-300 leading-relaxed'
+                : 'text-xs sm:text-sm font-medium text-slate-400'
+            }`}
+          >
             {formatMath(ejercicio.operacion)}
           </div>
           <div className="flex items-center justify-center flex-wrap gap-x-2 text-lg sm:text-2xl font-bold text-emerald-300 leading-snug">
@@ -679,7 +707,11 @@ export default function RendererPasoAPaso({
       )}
       {pistaVisible && mostrarPista && (
         <div className="bg-amber-950/50 border border-amber-500/40 p-4 rounded-lg mb-4 text-amber-200 text-sm">
-          💡 {ejercicio.pista}
+          💡{' '}
+          {ejercicio.pistasDiferidas &&
+          (intentosSeleccionPaso[pasoActual] || 0) + intentosFallidos < 2
+            ? 'Revisa el planteamiento. La pista detallada aparecerá después de 2 intentos fallidos.'
+            : formatMath(pasoActualObj?.pistaError || ejercicio.pista)}
         </div>
       )}
     </>

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Search, ChevronLeft, BookOpen } from 'lucide-react';
 
 const ARITMETICA_DATA = {
-  "Números Enteros (Z)": ["Suma y resta", "Multiplicación", "División", "Potenciación", "Ejercicios Combinados"],
+  "Números Enteros (Z)": ["Suma y resta", "Multiplicación", "División", "Potenciación", "Ejercicios Combinados", "Enteros en el Mundo Real"],
   "Números Racionales (Q)": ["Suma y resta", "Multiplicación", "División", "Potenciación", "Ejercicios Combinados"],
   "Números Irracionales (I)": ["Expresiones Decimales", "Fracción generatriz"]
 };
@@ -36,6 +36,8 @@ export default function SubjectMenu({ title, onBack }: { title: string, onBack: 
       return;
     } else if (formattedSubtema === 'propiedades-combinadas') {
       formattedSubtema = 'propiedades-combinadas';
+    } else if (formattedSubtema === 'enteros-en-el-mundo-real' || formattedSubtema === 'problemas-de-la-vida-real') {
+      formattedSubtema = 'problemas-vida-real';
     }
     navigate(`/temas/aritmetica/${formattedSubtema}`);
   };

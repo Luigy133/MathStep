@@ -4,20 +4,25 @@ import { generarEjerciciosDivision, infoSubtemaDivision } from './temas/aritmeti
 import { generarEjerciciosPotenciacion, infoSubtemaPotenciacion, TipoPotenciacion } from './temas/aritmetica/potenciacion-enteros/ley-signos';
 import { generarEjerciciosPropiedadesCombinadas, infoSubtemaPropiedadesCombinadas, TipoCombinadas } from './temas/aritmetica/propiedades-combinadas/ley-signos';
 import { generarEjerciciosOperacionesCombinadas, infoSubtemaOperacionesCombinadas, TipoOperacionesCombinadas } from './temas/aritmetica/operaciones-combinadas/ley-signos';
-export type TipoPractica = TipoPotenciacion | TipoCombinadas | TipoOperacionesCombinadas;
-export type { TipoPotenciacion, TipoCombinadas, TipoOperacionesCombinadas };
+import { generarEjerciciosProblemasVidaReal, infoSubtemaProblemasVidaReal, TipoProblemasVidaReal } from './temas/aritmetica/problemas-vida-real/ley-signos';
+export type TipoPractica = TipoPotenciacion | TipoCombinadas | TipoOperacionesCombinadas | TipoProblemasVidaReal;
+export type { TipoPotenciacion, TipoCombinadas, TipoOperacionesCombinadas, TipoProblemasVidaReal };
 import { Nivel as NivelRecta } from './temas/aritmetica/suma-resta-enteros/recta-numerica';
 import { Nivel as NivelMulti } from './temas/aritmetica/multiplicacion-enteros/ley-signos';
 import { Nivel as NivelDiv } from './temas/aritmetica/division-enteros/ley-signos';
 import { Nivel as NivelPot } from './temas/aritmetica/potenciacion-enteros/ley-signos';
 import { Nivel as NivelCombinadas } from './temas/aritmetica/propiedades-combinadas/ley-signos';
 import { Nivel as NivelOperacionesCombinadas } from './temas/aritmetica/operaciones-combinadas/ley-signos';
+import { Nivel as NivelProblemasVidaReal } from './temas/aritmetica/problemas-vida-real/ley-signos';
 
 export interface PracticaInfo {
   titulo: string;
   videoUrl: string;
   timestamps: Record<string, { inicio: number; fin: number }>;
-  generarEjercicios: (nivel: NivelRecta | NivelMulti | NivelDiv | NivelPot | NivelCombinadas | NivelOperacionesCombinadas, tipo?: any) => any;
+  generarEjercicios: (
+    nivel: NivelRecta | NivelMulti | NivelDiv | NivelPot | NivelCombinadas | NivelOperacionesCombinadas | NivelProblemasVidaReal,
+    tipo?: any
+  ) => any;
   tipos?: TipoPractica[];
   disponible?: boolean;
 }
@@ -62,5 +67,12 @@ export const practicasDisponibles: Record<string, PracticaInfo> = {
     timestamps: infoSubtemaOperacionesCombinadas.timestamps,
     generarEjercicios: generarEjerciciosOperacionesCombinadas,
     disponible: true,
+  },
+  'aritmetica/problemas-vida-real': {
+    titulo: infoSubtemaProblemasVidaReal.titulo,
+    videoUrl: infoSubtemaProblemasVidaReal.videoUrl,
+    timestamps: infoSubtemaProblemasVidaReal.timestamps,
+    generarEjercicios: generarEjerciciosProblemasVidaReal,
+    tipos: ['unico'],
   },
 };

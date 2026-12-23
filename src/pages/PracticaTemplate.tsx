@@ -58,6 +58,7 @@ export default function PracticaTemplate() {
   const [mostrarRespuesta, setMostrarRespuesta] = useState(false);
   const [inputBloqueado, setInputBloqueado] = useState(false);
   const [tipoPropiedadFallida, setTipoPropiedadFallida] = useState<string | null>(null);
+  const [pistaPasoFallida, setPistaPasoFallida] = useState<string | null>(null);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const felicitacionesRef = useRef<HTMLDivElement>(null);
@@ -66,6 +67,7 @@ export default function PracticaTemplate() {
   useEffect(() => {
     setTipo(tipoUrl || (practica.tipos ? practica.tipos[0] : undefined));
     setTipoPropiedadFallida(null);
+    setPistaPasoFallida(null);
   }, [clave, practica, tipoUrl]);
 
   // Update exercises when tipo changes
@@ -79,6 +81,7 @@ export default function PracticaTemplate() {
     setInputBloqueado(false);
     setRespuestaInput('');
     setFeedback(null);
+    setPistaPasoFallida(null);
   }, [nivelGuardado, tipo, practica]);
 
   useEffect(() => {
@@ -111,7 +114,7 @@ export default function PracticaTemplate() {
     localStorage.setItem('mathstep_visito_practica', 'true');
   };
 
-  const handleComprobar = (forzarResultado?: boolean, tipoPropiedad?: string) => {
+  const handleComprobar = (forzarResultado?: boolean, tipoPropiedad?: string, pistaPaso?: string) => {
     const esCorrecto =
       typeof forzarResultado === 'boolean'
         ? forzarResultado
@@ -124,11 +127,13 @@ export default function PracticaTemplate() {
       setMostrarRespuesta(false);
       setInputBloqueado(true);
       setTipoPropiedadFallida(null);
+      setPistaPasoFallida(null);
     } else {
       setFeedback('incorrecto');
       setIntentosFallidos(prev => prev + 1);
       setInputBloqueado(true);
       setTipoPropiedadFallida(tipoPropiedad || null);
+      setPistaPasoFallida(pistaPaso || null);
     }
   };
 
@@ -142,6 +147,7 @@ export default function PracticaTemplate() {
       setMostrarRespuesta(false);
       setInputBloqueado(false);
       setTipoPropiedadFallida(null);
+      setPistaPasoFallida(null);
     } else {
       setMostrarResultados(true);
     }
@@ -154,6 +160,7 @@ export default function PracticaTemplate() {
     setMostrarRespuesta(false);
     setInputBloqueado(false);
     setTipoPropiedadFallida(null);
+    setPistaPasoFallida(null);
   };
 
   const handleVolverAPracticar = () => {
@@ -169,6 +176,7 @@ export default function PracticaTemplate() {
     setRespuestaInput('');
     setFeedback(null);
     setTipoPropiedadFallida(null);
+    setPistaPasoFallida(null);
   };
 
   const handleCambiarNivel = (nuevoNivel: any) => {
@@ -184,6 +192,7 @@ export default function PracticaTemplate() {
     setRespuestaInput('');
     setFeedback(null);
     setTipoPropiedadFallida(null);
+    setPistaPasoFallida(null);
   };
 
   const handleVerResultados = () => {
@@ -202,12 +211,29 @@ export default function PracticaTemplate() {
   const esUltimoEjercicio = ejercicioActual === ejercicios.length - 1;
 
   const getVideoTimestamp = () => {
+    if (clave === 'aritmetica/problemas-vida-real') {
+      if (ejercicio.videoCaso && practica.timestamps[ejercicio.videoCaso]) {
+        return practica.timestamps[ejercicio.videoCaso];
+      }
+      const esPotenciacion =
+        tipoPropiedadFallida === 'potenciacion' ||
+        tipoPropiedadFallida === 'potencia' ||
+        ejercicio.caso === 'potenciacion';
+      return esPotenciacion
+        ? practica.timestamps.problema2
+        : practica.timestamps.problema1;
+    }
+
     if (tipoPropiedadFallida) {
+      if (practica.timestamps[tipoPropiedadFallida]) {
+        return practica.timestamps[tipoPropiedadFallida];
+      }
       const mapaCombinadas: Record<string, keyof typeof practica.timestamps> = {
         regla: 'regla',
         multiplicacion: 'ejemplo1',
         division: 'ejemplo2',
         potencia: 'ejemplo3',
+        potenciacion: 'ejemplo3',
         basico: 'ejemplo1',
         medio: 'ejemplo2',
         experto: 'ejemplo3',
@@ -240,6 +266,7 @@ export default function PracticaTemplate() {
         handleVolverAPracticar={handleVolverAPracticar}
         nivelActual={nivelGuardado}
         onCambiarNivel={handleCambiarNivel}
+        esUnico={Boolean(practica.tipos?.includes('unico'))}
       />
     );
   }
@@ -309,6 +336,7 @@ export default function PracticaTemplate() {
               setRespuestaInput={setRespuestaInput}
               pistaVisible={pistaVisible}
               setPistaVisible={setPistaVisible}
+              intentosFallidos={intentosFallidos}
             />
           ) : (
             <RendererSimple 
@@ -334,14 +362,22 @@ export default function PracticaTemplate() {
                   <p className="text-base sm:text-lg text-slate-300 mb-3">
                     {clave === 'aritmetica/operaciones-combinadas'
                       ? `Has comprendido ${ejercicio.casoNombre}.`
+                      : clave === 'aritmetica/problemas-vida-real'
+                      ? `Has resuelto el problema de ${ejercicio.casoNombre}.`
                       : `Has comprendido el Caso ${ejercicio.caso}.`}
                   </p>
                   {!ejercicio.pasos && (
                     <p className="text-base md:text-lg text-slate-400 mb-3">{formatMath(ejercicio.explicacion)}</p>
                   )}
                   <p className="text-xl sm:text-2xl font-bold text-emerald-400">
-                    {formatMath(ejercicio.operacion)}{' '}
-                    <span className="whitespace-nowrap">= {ejercicio.respuesta} ✅</span>
+                    {ejercicio.esProblema ? (
+                      <span>{ejercicio.respuestaTexto || `${ejercicio.respuesta}`} ✅</span>
+                    ) : (
+                      <>
+                        {formatMath(ejercicio.operacion)}{' '}
+                        <span className="whitespace-nowrap">= {ejercicio.respuesta} ✅</span>
+                      </>
+                    )}
                   </p>
                 </div>
               </div>
@@ -374,20 +410,36 @@ export default function PracticaTemplate() {
                 <img src="/images/lapiz-desaprobado.png" alt="Lápiz pensativo" className="w-32 h-32 md:w-40 md:h-40 flex-shrink-0" />
                 <div className="text-center md:text-left">
                   <p className="text-2xl font-bold text-red-300 mb-2">Aún no es correcto.</p>
-                  <p className="text-lg md:text-xl text-slate-300 mb-4">¡Inténtalo de nuevo!</p>
-                  <p className="text-base md:text-lg text-slate-400">
-                    {ejercicio.caso === 'combinadas'
-                      ? 'Con este ejercicio estás aprendiendo las Propiedades Combinadas de la Potenciación.'
-                      : clave === 'aritmetica/operaciones-combinadas'
-                      ? `Con este ejercicio estás aprendiendo ${ejercicio.casoNombre}.`
-                      : `Con este ejercicio estás aprendiendo el Caso ${ejercicio.caso}: ${ejercicio.casoNombre}.`}
+                  <p className="text-lg md:text-xl text-slate-300 mb-4">
+                    {ejercicio.pistasDiferidas && intentosFallidos < 2
+                      ? 'Revisa el planteamiento. ¡Inténtalo de nuevo!'
+                      : '¡Inténtalo de nuevo!'}
                   </p>
+                  {ejercicio.pistasDiferidas ? (
+                    intentosFallidos >= 2 ? (
+                      <div className="bg-amber-950/60 border border-amber-500/60 text-amber-200 px-4 py-3 rounded-lg text-sm sm:text-base">
+                        💡 {formatMath(pistaPasoFallida || ejercicio.pista)}
+                      </div>
+                    ) : (
+                      <p className="text-base md:text-lg text-slate-400">
+                        Lee con calma los datos del problema antes de calcular.
+                      </p>
+                    )
+                  ) : (
+                    <p className="text-base md:text-lg text-slate-400">
+                      {ejercicio.caso === 'combinadas'
+                        ? 'Con este ejercicio estás aprendiendo las Propiedades Combinadas de la Potenciación.'
+                        : clave === 'aritmetica/operaciones-combinadas'
+                        ? `Con este ejercicio estás aprendiendo ${ejercicio.casoNombre}.`
+                        : `Con este ejercicio estás aprendiendo el Caso ${ejercicio.caso}: ${ejercicio.casoNombre}.`}
+                    </p>
+                  )}
                 </div>
               </div>
               
               <div className="flex gap-4 justify-center mb-4">
                 <button onClick={handleRepasarCaso} className="bg-violet-500 hover:bg-violet-600 text-white px-6 py-3 rounded-lg font-semibold flex items-center gap-2">
-                  📺 Repasar {ejercicio.caso === 'signos' ? 'Ley de los Signos' : ejercicio.caso === 'propiedades' ? 'Propiedades' : ejercicio.caso === 'combinadas' ? 'Propiedades Combinadas' : clave === 'aritmetica/operaciones-combinadas' ? 'Operaciones Combinadas' : `el Caso ${ejercicio.caso}`}
+                  📺 Repasar {ejercicio.caso === 'signos' ? 'Ley de los Signos' : ejercicio.caso === 'propiedades' ? 'Propiedades' : ejercicio.caso === 'combinadas' ? 'Propiedades Combinadas' : clave === 'aritmetica/operaciones-combinadas' ? 'Operaciones Combinadas' : clave === 'aritmetica/problemas-vida-real' ? ejercicio.casoNombre : `el Caso ${ejercicio.caso}`}
                 </button>
                 
                 {intentosFallidos < 3 && (
@@ -407,7 +459,11 @@ export default function PracticaTemplate() {
               
               {mostrarRespuesta && (
                 <div className="mt-6 p-4 bg-slate-900 rounded-lg border border-slate-700 text-center">
-                  <p className="text-2xl font-bold text-blue-400 mb-2">{formatMath(ejercicio.operacion)} = {ejercicio.respuesta}</p>
+                  <p className="text-2xl font-bold text-blue-400 mb-2">
+                    {ejercicio.esProblema
+                      ? ejercicio.respuestaTexto || `${ejercicio.respuesta}`
+                      : `${formatMath(ejercicio.operacion)} = ${ejercicio.respuesta}`}
+                  </p>
                   <p className="text-base text-slate-300 mb-4">{formatMath(ejercicio.explicacion)}</p>
                   <button onClick={handleSiguiente} className="bg-blue-600 text-white px-6 py-2 rounded-lg font-bold">Siguiente ejercicio →</button>
                 </div>
@@ -439,7 +495,7 @@ export default function PracticaTemplate() {
   );
 }
 
-function PantallaResultados({ correctos, total, precision, handleVolverAPracticar, nivelActual, onCambiarNivel }: any) {
+function PantallaResultados({ correctos, total, precision, handleVolverAPracticar, nivelActual, onCambiarNivel, esUnico = false }: any) {
   useEffect(() => {
     const colors = ['#8B5CF6', '#A78BFA', '#C4B5FD', '#FBBF24', '#F59E0B', '#10B981', '#3B82F6'];
     
@@ -510,7 +566,13 @@ function PantallaResultados({ correctos, total, precision, handleVolverAPractica
           </div>
           
           <div className="bg-slate-800 p-6 rounded-lg border border-slate-700 w-full text-center">
-            {precision >= 80 ? (
+            {esUnico ? (
+              <p className="text-lg">
+                {precision >= 80
+                  ? '🌟 ¡Excelente trabajo! Dominaste los problemas de la vida real.'
+                  : 'Sigue practicando los problemas de la vida real. ¡Vas por buen camino!'}
+              </p>
+            ) : precision >= 80 ? (
               <>
                 <p className="text-lg mb-2">
                   🌟 ¡Felicidades! Has dominado el Nivel {nivelActual.charAt(0).toUpperCase() + nivelActual.slice(1)}.
@@ -534,7 +596,11 @@ function PantallaResultados({ correctos, total, precision, handleVolverAPractica
             )}
           </div>
 
-          <button onClick={handleVolverAPracticar} className="text-slate-400 hover:text-white underline">Volver a Practicar ({nivelActual.charAt(0).toUpperCase() + nivelActual.slice(1)})</button>
+          <button onClick={handleVolverAPracticar} className="text-slate-400 hover:text-white underline">
+            {esUnico
+              ? 'Volver a Practicar'
+              : `Volver a Practicar (${nivelActual.charAt(0).toUpperCase() + nivelActual.slice(1)})`}
+          </button>
         </div>
       </div>
     </div>
